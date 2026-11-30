@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CRM + 1С — объединение клиентов без дублей</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin:0; font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:#f6f7f9; color:#1b1f24; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .sub { color:#5b6572; margin:0 0 28px; }
+  .card { background:#fff; border:1px solid #e3e6ea; border-radius:14px; padding:22px 24px; margin-bottom:18px; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+  h2 { font-size:18px; margin:0 0 12px; }
+  code, pre { font-family: ui-monospace,SFMono-Regular,Consolas,monospace; }
+  code { background:#eef1f4; padding:2px 6px; border-radius:6px; font-size:14px; }
+  pre { background:#0f1720; color:#e6edf3; padding:16px; border-radius:10px; overflow:auto; font-size:13px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:6px; }
+  .stat { background:#f8fafc; border:1px solid #e6e9ee; border-radius:10px; padding:12px 14px; }
+  .stat b { display:block; font-size:24px; }
+  .stat span { color:#5b6572; font-size:13px; }
+  a { color:#0b63ce; }
+  .muted { color:#5b6572; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Объединение клиентов CRM + 1С без дублей</h1>
+  <p class="sub">Постраничная выгрузка двух источников, нормализация контактов, транзитивное объединение, отсев спама и служебных контактов.</p>
+
+  <div class="card">
+    <h2>JSON-эндпоинт</h2>
+    <p><a href="/result">/result</a> → отдаёт итоговый JSON (<code>application/json</code>). Тот же результат: <a href="/result.json">/result.json</a>.</p>
+  </div>
+
+  <div class="card">
+    <h2>Статистика</h2>
+    <div class="stats" id="stats"><span class="muted">загрузка…</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Как считается</h2>
+    <ul>
+      <li>Все страницы CRM и 1С забираются по <code>total_pages</code> с токеном <code>X-Auth-Token</code>.</li>
+      <li>Телефоны → <code>+7XXXXXXXXXX</code> (невалидные отбрасываются), email → <code>trim + lowercase</code>.</li>
+      <li>Записи без валидного телефона и email отбрасываются; лиды со <code>status: "spam"</code> тоже отбрасываются и попадают в <code>records_dropped</code>.</li>
+      <li>Служебные контакты (общий телефон компании, <code>info@…</code>) определяются как контакты, которые связывают 3+ независимых клиента, и исключаются из объединения и вывода.</li>
+      <li>Объединение транзитивное по любому телефону или email; <code>amount</code> — сумма CRM <code>amount</code> и 1С <code>balance</code>; имя — из самой свежей записи.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Пример</h2>
+    <pre id="sample">загрузка…</pre>
+  </div>
+</div>
+<script>
+fetch('/result.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
+  const s = d.stats;
+  const items = [
+    ['CRM получено', s.crm_fetched],
+    ['1С получено', s.erp_fetched],
+    ['Отброшено записей', s.records_dropped],
+    ['Схлопнуто дублей', s.duplicates_merged],
+    ['Уникальных клиентов', s.unique_clients],
+  ];
+  document.getElementById('stats').innerHTML = items.map(([k, v]) =>
+    `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+  document.getElementById('sample').textContent = JSON.stringify({
+    clients: d.clients.slice(0, 2), stats: s
+  }, null, 2);
+}).catch(e => { document.getElementById('stats').textContent = 'Не удалось загрузить /result.json'; });
+</script>
+</body>
+</html>
