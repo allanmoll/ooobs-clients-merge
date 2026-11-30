@@ -46,6 +46,7 @@
       <li>Записи без валидного телефона и email отбрасываются; лиды со <code>status: "spam"</code> тоже отбрасываются и попадают в <code>records_dropped</code>.</li>
       <li>Служебные контакты (общий телефон компании, <code>info@…</code>) определяются как контакты, которые связывают 3+ независимых клиента, и исключаются из объединения и вывода.</li>
       <li>Объединение транзитивное по любому телефону или email; <code>amount</code> — сумма CRM <code>amount</code> и 1С <code>balance</code>; имя — из самой свежей записи.</li>
+      <li>Обновление ТЗ: клиенты с итоговой суммой <code>amount &lt; 200</code> в <code>clients[]</code> не выводятся; <code>unique_clients</code> считается после фильтра, <code>duplicates_merged</code> — до него.</li>
     </ul>
   </div>
 
